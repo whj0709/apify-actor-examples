@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "sku": "UNO-R3",
+      "url": [
+        "https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf",
+        "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf"
+      ]
+    }
+  ]
+}

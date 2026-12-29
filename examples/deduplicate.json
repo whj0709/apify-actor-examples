@@ -1,0 +1,24 @@
+{
+  "keyFields": [
+    "sku"
+  ],
+  "keep": "latest",
+  "dateField": "updatedAt",
+  "items": [
+    {
+      "sku": "A-01",
+      "price": 11,
+      "updatedAt": "2026-10-01"
+    },
+    {
+      "sku": "B-02",
+      "price": 24,
+      "updatedAt": "2026-10-01"
+    },
+    {
+      "sku": "A-01",
+      "price": 13,
+      "updatedAt": "2026-10-02"
+    }
+  ]
+}
