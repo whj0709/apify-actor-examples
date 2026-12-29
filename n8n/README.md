@@ -1,5 +1,7 @@
 # Four n8n workflows for PageSpeed and product downloads
 
+[PageSpeed & Lighthouse](../actors/pagespeed-monitor/README.md) · [Dataset to ZIP](../actors/dataset-to-zip/README.md) · [All five guides](../README.md)
+
 Use the built-in n8n nodes to check a release or collect a product catalog. Each file is a separate, inactive workflow. No community node, Google key or subscription to another automation service is required. All four start manually.
 
 | Workflow JSON | What to change in **Edit sample input** | What to open at the end |
@@ -34,8 +36,8 @@ For a dataset row shaped like the example below, set `skuField` to `product.id` 
 ```json
 {
   "product": {
-    "id": "BLUE-MUG",
-    "images": ["https://example.com/blue-mug.jpg"]
+    "id": "AF-1438",
+    "images": ["https://cdn-shop.adafruit.com/310x233/1438-00.jpg"]
   }
 }
 ```

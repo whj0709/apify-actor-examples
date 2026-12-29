@@ -1,5 +1,7 @@
 # Did a release slow down your site?
 
+[PageSpeed & Lighthouse](../actors/pagespeed-monitor/README.md) · [All five guides](../README.md)
+
 [Open the PageSpeed Actor](https://apify.com/leiwanglabs/bulk-pagespeed-monitor?utm_source=github&utm_medium=tutorial&utm_campaign=pagespeed) · [Single-page input](../examples/pagespeed.json) · [Client setup](../README.md)
 
 ## Check a page

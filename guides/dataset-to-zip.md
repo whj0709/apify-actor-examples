@@ -1,5 +1,7 @@
 # Download product images and PDFs to ZIP by SKU
 
+[Dataset to ZIP](../actors/dataset-to-zip/README.md) · [All five guides](../README.md)
+
 [Open Dataset to ZIP](https://apify.com/leiwanglabs/dataset-to-zip-by-sku?utm_source=github&utm_medium=tutorial&utm_campaign=dataset_zip) · [Two-file input](../examples/download.json) · [Client setup](../README.md)
 
 ## Check the output before scaling

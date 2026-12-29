@@ -1,5 +1,7 @@
 # Three more ways to process a product feed
 
+[Merge & deduplicate](../actors/dataset-merge-dedup/README.md) · [PDF text extraction](../actors/pdf-text-extractor/README.md) · [Image conversion](../actors/image-converter/README.md) · [All five guides](../README.md)
+
 [Client setup and billing](../README.md) · [Download original files](dataset-to-zip.md)
 
 ## [Keep the latest price for each SKU](https://apify.com/leiwanglabs/dataset-merge-diff-by-key?utm_source=github&utm_medium=guide&utm_campaign=first_batch)

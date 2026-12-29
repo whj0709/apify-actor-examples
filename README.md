@@ -1,54 +1,64 @@
-# Bulk PageSpeed checks and dataset downloads with Apify
+# Lei Wang Labs · Apify Actor examples
 
-Check whether a release slowed down your site, or turn a product feed into ZIP folders organized by SKU. These examples use public Apify Actors maintained by [Lei Wang Labs](https://apify.com/leiwanglabs). Preview everything locally without an account.
+Check website performance, turn a product feed into a ZIP or prepare files for a catalog. Each guide includes a small JSON input, what to look for in the output and how the Actor counts a billable result.
 
-| Start here | What you get | Example Actor fee |
-| --- | --- | ---: |
-| [Check one mobile page](guides/pagespeed.md) | Lighthouse scores, a repair queue and an HTML report | $0.003 |
-| [Download two PDFs to ZIP](guides/dataset-to-zip.md) | A product folder, original files and a CSV manifest | $0.006 |
+[Download examples and workflows](https://github.com/whj0709/apify-actor-examples/releases/latest) · [Browse the Apify Store](https://apify.com/leiwanglabs) · [Set up n8n](n8n/README.md)
 
-Fees assume the samples succeed at the listed prices. Live runs can consume Apify credit. Upstream scraping and storage access may cost extra. Check the current price on each Store page.
+## Choose a task
 
-## Use n8n
+| I want to… | English guide | What I get | Apify Store |
+| --- | --- | --- | --- |
+| Check a release on mobile and desktop | [PageSpeed & Lighthouse](actors/pagespeed-monitor/README.md) | Scores, changes and a ranked HTML report | [Open Actor](https://apify.com/leiwanglabs/bulk-pagespeed-monitor?utm_source=github&utm_medium=readme&utm_campaign=pagespeed) |
+| Collect product images and PDFs by SKU | [Dataset to ZIP](actors/dataset-to-zip/README.md) | Original files in ZIPs and a CSV manifest | [Open Actor](https://apify.com/leiwanglabs/dataset-to-zip-by-sku?utm_source=github&utm_medium=readme&utm_campaign=dataset_zip) |
+| Keep the latest price per SKU | [Merge & deduplicate](actors/dataset-merge-dedup/README.md) | Clean rows, a duplicate audit and a change feed | [Open Actor](https://apify.com/leiwanglabs/dataset-merge-diff-by-key?utm_source=github&utm_medium=readme&utm_campaign=deduplicate) |
+| Index manuals with page references | [PDF text extraction](actors/pdf-text-extractor/README.md) | TXT, Markdown and page-level JSON | [Open Actor](https://apify.com/leiwanglabs/batch-pdf-text-by-page?utm_source=github&utm_medium=readme&utm_campaign=pdf_text) |
+| Resize catalog photos for a storefront | [Image conversion](actors/image-converter/README.md) | WebP, JPEG or PNG files and size comparisons | [Open Actor](https://apify.com/leiwanglabs/bulk-image-optimizer-by-sku?utm_source=github&utm_medium=readme&utm_campaign=image_conversion) |
 
-[Import one of four manual workflows](n8n/README.md) to compare devices, check a release, download direct links or archive a completed Apify dataset. The ZIP workflows fetch every archive part. No credentials are bundled.
+**New to Apify?** Try the [three-row price example](actors/dataset-merge-dedup/README.md). You can check the expected result by eye, with no dataset or external files to prepare. Copy the JSON into the Actor's input editor, review the current price and set a maximum charge before starting a live run.
 
-## Try it without writing code
+## Preview an input for free
 
-1. Open [PageSpeed Insights Monitor](https://apify.com/leiwanglabs/bulk-pagespeed-monitor?utm_source=github&utm_medium=readme&utm_campaign=pagespeed) or [Dataset to ZIP](https://apify.com/leiwanglabs/dataset-to-zip-by-sku?utm_source=github&utm_medium=readme&utm_campaign=dataset_zip).
-2. Paste the [page input](examples/pagespeed.json) or [file input](examples/download.json) into the JSON editor. Replace sample links with public URLs you have permission to use.
-3. Review the price and set a maximum charge. Start only when you want a live run. Open **Output** after it finishes.
-
-## Preview locally
-
-From the repository root, pick either Python 3 or Node.js 20+. These commands read local JSON and make no requests.
+Download and extract the examples above, or clone the repository. From its root directory, run any one of these commands with Python 3. Each prints the local input without a token, SDK or network request.
 
 ```sh
 python3 examples/try_example.py pagespeed
-node examples/try_example.mjs download
+python3 examples/try_example.py download
+python3 examples/try_example.py deduplicate
+python3 examples/try_example.py pdf
+python3 examples/try_example.py resize
 ```
 
-Both clients accept `pagespeed` and `download`. The Python client also accepts `deduplicate`, `pdf` and `resize`. See [three more recipes](guides/more-recipes.md).
+Prefer Node.js 20+? Run `node examples/try_example.mjs pagespeed` or `node examples/try_example.mjs download`. To edit an input, open its matching JSON file in [examples](examples/).
 
-## Make a live call
+## Connect two steps
 
-**Each command below starts a separate, billable run.** Choose one. Set `APIFY_TOKEN` through your environment or secret manager. Never put it in a JSON file, URL, screenshot or issue. No Google API key is required.
+- **Release checks** · [Capture a baseline](guides/pagespeed.md) before deploying. Repeat the check with the same watch ID, then [review the change in n8n](n8n/pagespeed-release.json).
+- **Product feeds** · [Keep one row per SKU](actors/dataset-merge-dedup/README.md), then [archive the files](guides/dataset-to-zip.md). Include the direct file URLs in your own feed. The three-row price sample contains prices only.
+- **Document and image catalogs** · [Extract page text](actors/pdf-text-extractor/README.md) for search or [convert product photos](actors/image-converter/README.md) for display. Keep the original SKU to join the results back to your catalog.
 
-Python waits for the result. Install the SDK in a virtual environment first.
+[Four manual n8n workflows](n8n/README.md) cover device comparison, release checks, direct file links and a completed dataset. Importing a workflow leaves it inactive. Review credentials and charges before execution.
+
+## Run on Apify
+
+**Live runs can use Apify credit.** Set `APIFY_TOKEN` through your environment or secret manager. The clients request a maximum Actor charge of **$0.01 per run**. Larger inputs may stop early. Review the current Store price and any separate upstream or storage charges.
+
+Choose one client. The Python example waits for the run and prints a Console link. Install its SDK in a virtual environment.
 
 ```sh
 python3 -m pip install apify-client==2.5.1
 python3 examples/try_example.py pagespeed --run
 ```
 
-Node.js submits the job and returns a Console link. Follow it to monitor progress and open your output.
+The [Node.js client](examples/try_example.mjs) submits a job and prints a Console link immediately. This command starts its own run.
 
 ```sh
 node examples/try_example.mjs download --run
 ```
 
-Both clients request a **$0.01 maximum Actor charge per run**. This covers the small examples. A larger input may only be partially processed. If a request times out, check your runs in Console before trying again. [Apify run API](https://docs.apify.com/api/v2/actors-runs-post)
+If a request times out, check the Console before retrying. A second start can incur another charge. [Python client](examples/try_example.py) · [Apify run API](https://docs.apify.com/api/v2/actors-runs-post)
 
-## Troubleshooting
+## Safe inputs and support
 
-Use direct public links without secrets or signed query strings. PageSpeed sends the URL to Google. Apify can retain inputs and output, so keep your storage private. For help with a recipe, open a GitHub issue using fictional data. For run-specific support, use the relevant Actor's Issues tab and omit private data.
+Use public resources you have permission to process. Google receives the page URLs for PageSpeed checks. Keep credentials, signed URLs and personal data out of inputs, logs and support requests. Apify can retain run inputs and output.
+
+For example code, [open a GitHub issue](https://github.com/whj0709/apify-actor-examples/issues) with a fictional input and the expected result. For an Actor run, use that Actor's Issues tab and redact private details.
