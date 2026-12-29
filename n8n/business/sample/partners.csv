@@ -1,0 +1,7 @@
+supplier,sku,currency,priceMinor,updatedAt,imageUrl,pdfUrl
+East,P00,USD,1201,2026-11-09,https://cdn-shop.adafruit.com/310x233/85-09.jpg,https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf
+East,P01,USD,1203,2026-11-09,https://cdn-shop.adafruit.com/310x233/1788-00.jpg,https://docs.arduino.cc/resources/schematics/ABX00087-schematics.pdf
+East,P02,USD,1205,2026-11-09,https://cdn-shop.adafruit.com/310x233/1141-05.jpg,https://docs.arduino.cc/resources/schematics/ABX00080-schematics.pdf
+East,P03,USD,1207,2026-11-09,https://cdn-shop.adafruit.com/310x233/284-03.jpg,https://docs.arduino.cc/resources/schematics/A000067-schematics.pdf
+East,P04,USD,1209,2026-11-09,https://cdn-shop.adafruit.com/310x233/2590-13.jpg,https://docs.arduino.cc/resources/schematics/A000005-schematics.pdf
+West,SAME,USD,1400,2026-11-09,,

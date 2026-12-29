@@ -70,3 +70,5 @@ Omit `previousDatasetId` for a full deduplicated export. Keep a complete snapsho
 ---
 
 [Client setup and billing](../../README.md) · [More examples](../../guides/more-recipes.md) · [Lei Wang Labs](https://apify.com/leiwanglabs)
+
+[Use this Actor in a recurring catalog workflow](../../n8n/business/README.md) · [Local test results](../../n8n/business/RESULTS.md)

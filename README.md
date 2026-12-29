@@ -6,6 +6,18 @@ Check website performance, turn a product feed into a ZIP or prepare files for a
 
 [Field test · How we verified 100 product files across three ZIPs](guides/zip-audit.md) · [Try three catalog checks offline](guides/more-recipes.md#try-three-output-checks-offline)
 
+## Run a weekly catalog handoff
+
+Two suppliers can use the same SKU. Keep both offers, flag price changes and prepare only revised images and manuals. [Download three n8n workflows and sample CSVs](https://github.com/whj0709/apify-actor-examples/releases/download/v1.4.0/catalog-workflows.zip). Start in preview without calling Apify.
+
+| Weekly job | Local test result | Setup |
+|---|---|---|
+| Review supplier quotes | 13 rows became 11 offers, 9 revised or new PDFs checked | [Supplier review](n8n/business/README.md) |
+| Deliver originals and WebP files | 90 positions verified across two original ZIPs, 41.73% fewer bytes after conversion and resizing | [Photo delivery](n8n/business/README.md) |
+| Check a storefront release | 2 changed or new pages matched to 4 archived device checks | [Release review](n8n/business/README.md) |
+
+[See what we tested locally](n8n/business/RESULTS.md) · [Estimate Actor fees](https://lei-wang-labs.edgedaster19.chatgpt.site/business/catalog-operations/?utm_source=bizrepo) · [Suggest a recurring job](https://github.com/whj0709/apify-actor-examples/issues/new?template=catalog.yml)
+
 ## Start with a Shopify product CSV
 
 [Download the Shopify sample kit](https://github.com/whj0709/apify-actor-examples/releases/download/v1.3.0/shopify-image-check.zip) · [Check your CSV for free](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?utm_source=shoprepo) · [See the expected report](shopify/README.md)

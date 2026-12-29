@@ -1,4 +1,10 @@
-# Seven n8n workflows for product feeds, images, PDFs and PageSpeed
+# Ten n8n workflows for catalogs, images, PDFs and PageSpeed
+
+## Three workflows for catalog teams
+
+[Start with the business bundle](business/README.md) to combine supplier quote review and manuals, image backups and conversion, or release changes and device checks. Each starts in preview. [Read the test results](business/RESULTS.md).
+
+## Seven single-Actor examples
 
 [PageSpeed & Lighthouse](../actors/pagespeed-monitor/README.md) · [Dataset to ZIP](../actors/dataset-to-zip/README.md) · [All five guides](../README.md)
 

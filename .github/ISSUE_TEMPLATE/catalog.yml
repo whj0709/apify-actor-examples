@@ -1,0 +1,43 @@
+name: Recurring catalog workflow
+description: Suggest a supplier feed, photo delivery or release check that you repeat.
+title: "[Catalog] "
+body:
+  - type: markdown
+    attributes:
+      value: "This request is public. Use a generic title and approximate volumes. Do not include personal contact details, company names, exports, real URLs, prices, credentials or customer data."
+  - type: dropdown
+    id: job
+    attributes:
+      label: Which job takes the most time?
+      options:
+        - Supplier quotes and updated manuals
+        - Product image backups and WebP conversion
+        - Storefront release checks
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: cadence
+    attributes:
+      label: How often do you need this?
+      options:
+        - Daily
+        - Weekly
+        - Monthly
+        - Once per migration
+    validations:
+      required: true
+  - type: dropdown
+    id: volume
+    attributes:
+      label: Approximate records per delivery
+      options:
+        - Up to 100
+        - 101 to 1000
+        - More than 1000
+        - Unsure
+  - type: textarea
+    id: need
+    attributes:
+      label: What should the output let you do?
+      placeholder: "Example only. Keep both supplier quotes for a shared SKU, then flag new manuals with blank pages."

@@ -1,0 +1,8 @@
+supplier,sku,currency,priceMinor,updatedAt,imageUrl,pdfUrl
+North,P00,USD,1200,2026-11-09,https://cdn-shop.adafruit.com/310x233/1438-00.jpg,https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf
+North,P01,USD,1202,2026-11-09,https://cdn-shop.adafruit.com/310x233/63-07.jpg,https://docs.arduino.cc/resources/pinouts/ABX00087-full-pinout.pdf
+North,P02,USD,1204,2026-11-09,https://cdn-shop.adafruit.com/310x233/67-03.jpg,https://docs.arduino.cc/resources/pinouts/ABX00080-full-pinout.pdf
+North,P03,USD,1206,2026-11-09,https://cdn-shop.adafruit.com/310x233/70-03.jpg,https://docs.arduino.cc/resources/pinouts/A000067-full-pinout.pdf
+North,P04,USD,1208,2026-11-09,https://cdn-shop.adafruit.com/310x233/2771-14.jpg,https://docs.arduino.cc/resources/pinouts/A000005-full-pinout.pdf
+North,P00,USD,900,2026-11-01,https://cdn-shop.adafruit.com/310x233/1438-00.jpg,https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf
+North,P01,USD,1202,2026-10-21,https://cdn-shop.adafruit.com/310x233/63-07.jpg,https://docs.arduino.cc/resources/pinouts/ABX00087-full-pinout.pdf

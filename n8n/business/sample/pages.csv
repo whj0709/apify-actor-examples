@@ -1,0 +1,5 @@
+url,revision,updatedAt
+https://example.com/,b,2026-12-03
+https://books.toscrape.com/,b,2026-12-03
+https://example.com/,a,2026-11-01
+https://example.com/unchanged,a,2026-12-01

@@ -1,0 +1,666 @@
+{
+  "name": "Archive product images and verify WebP copies",
+  "active": false,
+  "nodes": [
+    {
+      "id": "78e35474-ab5a-4364-8ac2-1c35ec03ead7",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "8cb22f39-0084-4982-a9a8-aeb444a21c2f",
+      "name": "Edit sample batch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"live\": false,\n  \"items\": [\n    {\n      \"sku\": \"AF-1438\",\n      \"url\": \"https://cdn-shop.adafruit.com/310x233/1438-00.jpg\"\n    },\n    {\n      \"sku\": \"AF-85\",\n      \"url\": \"https://cdn-shop.adafruit.com/310x233/85-09.jpg\"\n    },\n    {\n      \"sku\": \"AF-63\",\n      \"url\": \"https://cdn-shop.adafruit.com/310x233/63-07.jpg\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "ee51d6d0-c6f2-49ad-b426-734cef838fd4",
+      "name": "Validate batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const kind=\"images\";\nconst approved = false;\nif ($input.all().length !== 1) throw Error('Send one batch object per execution.');\nconst cfg=$input.first().json;\nconst isUrl=u=>typeof u==='string' && u.length<=1800 && /^https:\\/\\/(?!localhost[./]|[\\d.]+\\/)(?:[a-z\\d-]+\\.)+[a-z]{2,}\\/[A-Za-z0-9_.~%/+()=-]*(?:\\?v=\\d+)?$/i.test(u);\nconst id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(x)&&!x.includes('__');\nconst list=kind==='images'?cfg.items:cfg.current;\nif(!Array.isArray(list)||!list.length||list.length>100)throw Error('Supply 1 to 100 rows per run.');\nconst permit=approved===true&&cfg.live===true;\nconst seen=new Set();\nlet payload,previous=[],units=list.length;\nif(kind==='images'){\n const items=list.map(({sku,url})=>{\n  if(!(id(sku)||(typeof sku==='string'&&sku.split('__').length===2&&sku.split('__').every(id)))||!isUrl(url))throw Error('Check image identifiers and public HTTPS URLs.');\n  const k=sku+'|'+url;if(seen.has(k))throw Error('Remove repeated image and SKU pairs first.');seen.add(k);\n  return {sku,url}\n });\n payload={items};\n}else{\n const supplier=kind==='suppliers';\n const keys=supplier?['supplier','sku']:['url'];\n if(!Array.isArray(cfg.previous)||cfg.previous.length>100)throw Error('Supply a full previous snapshot or an empty array.');\n function clean(r){\n  const {updatedAt}=r;\n  if(typeof updatedAt!=='string'||!/^\\d{4}-\\d\\d-\\d\\d$/.test(updatedAt)||!Number.isFinite(Date.parse(updatedAt))||new Date(updatedAt).toISOString().slice(0,10)!==updatedAt)throw Error('Use valid YYYY-MM-DD dates.');\n  if(!supplier){\n   if(!isUrl(r.url)||r.url.includes('?')||!id(r.revision))throw Error('Check revision and canonical HTTPS page URL without a query.');\n   return {url:r.url,revision:r.revision,updatedAt}\n  }\n  const {supplier:vendor,sku,currency,priceMinor,imageUrl='',pdfUrl=''}=r;\n  if(!id(vendor)||!id(sku)||!Number.isSafeInteger(priceMinor)||priceMinor<0||typeof currency!=='string'||!/^[A-Z]{3}$/.test(currency))throw Error('Check supplier, SKU, integer minor units and currency.');\n  if([imageUrl,pdfUrl].some(x=>x!==''&&!isUrl(x)))throw Error('Use public HTTPS URLs only.');\n  return {supplier:vendor,sku,currency,priceMinor,updatedAt,imageUrl,pdfUrl}\n }\n const items=list.map(clean);previous=cfg.previous.map(clean);\n const key=r=>JSON.stringify(keys.map(k=>r[k]));\n const base=new Map();\n for(const r of previous){if(base.has(key(r)))throw Error('Duplicate snapshot key.');base.set(key(r),r)}\n for(const r of items){\n  let k=key(r);const prior=base.get(k);\n  if(prior && r.updatedAt<prior.updatedAt && !items.some(i=>key(i)===k&&i.updatedAt>=prior.updatedAt))throw Error('Stale feed. Check the latest source date.');\n  const tag=k+'|'+r.updatedAt;if(seen.has(tag))throw Error('Resolve a tied date for the same key before merging.');seen.add(tag);\n }\n units=new Set(items.map(key)).size;\n if(!supplier&&units>10)throw Error('Split releases into at most 10 distinct pages.');\n payload={items,keyFields:keys,keep:'latest',dateField:'updatedAt'};\n}\nconst limit=kind==='images'?0.5:kind==='suppliers'?0.33:0.09;\nreturn [{json:{decision:permit?'LIVE':'PREVIEW',rows:list.length,keys:units,payload,previous,combinedActorCapsUSD:limit,notice:permit?'Live run requested':'Preview only. No API call. Review identifiers and URLs before enabling both switches.'}}]\n"
+      },
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "id": "7ff85dc6-08db-4028-80f5-54de726a173e",
+      "name": "Paid calls enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c8cf344c-a1b4-4573-911e-aa97a889d59b",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "LIVE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "id": "c537f884-2288-40e4-8cb3-f81751ea6344",
+      "name": "Free preview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all();"
+      },
+      "position": [
+        880,
+        250
+      ]
+    },
+    {
+      "id": "26e99385-6763-4a09-b502-369cd1c448a0",
+      "name": "First start",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/3ZEyFvG4VeibGnPZb/runs?waitForFinish=60&maxTotalChargeUsd=0.30",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}"
+      },
+      "position": [
+        880,
+        0
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "806f3e1f-b182-4194-a0cf-e0603a55e1e3",
+      "name": "First status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nif(run.status==='SUCCEEDED'&&!/^[a-zA-Z0-9]+$/.test(run.defaultDatasetId||''))throw Error('No dataset ID.');\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "id": "5ddf6db3-33cb-4076-8e6d-c88768c582f0",
+      "name": "First ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86381115-bed2-435a-b71b-c695e631acd2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "id": "cd5e068d-dbd0-4a76-b7ea-3b32e7378af3",
+      "name": "First poll",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1320,
+        240
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "4e9c082e-d86b-464e-9c44-cb8c677f5915",
+      "name": "First results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset }}/items?format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1540,
+        0
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9609826c-51eb-4a1b-8108-764cbac3c75a",
+      "name": "Plan follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const kind=\"images\";\nconst prep=$('Validate batch').first().json;\nconst a=$('First status').first().json;\nconst rows=$input.all().map(i=>i.json).filter(r=>Object.keys(r).length);\nif(rows.length!==prep.keys)throw Error('Incomplete first dataset. Check the run and budget before continuing.');\nconst report={firstRun:a.consoleUrl,review:[],received:prep.rows,kept:rows.length};\nlet payload,ids=[];\nif(kind==='images'){\n const items=[],saved=[],visited=new Set();\n for(const rec of rows){\n  const item=prep.payload.items[rec.row-1];\n  if(!item||rec.sku!==item.sku||rec.index!==1||visited.has(rec.row))throw Error('Archive row mapping failed.');\n  visited.add(rec.row);\n  if(rec.status!=='saved'||!rec.path||!rec.archive||!rec.sha256){report.review.push({sku:item.sku,row:rec.row,reason:rec.reason||rec.status||'missing archive'});continue}\n  items.push(item);saved.push({row:rec.row,sku:rec.sku,path:rec.path,part:rec.archive,sha256:rec.sha256})\n }\n report.originals=saved;report.archives=[...new Set(saved.map(s=>s.part))];\n payload={items,format:'webp',quality:80,maxEdge:800};ids=items;\n}else{\n const supplier=kind==='suppliers';\n const key=r=>supplier?r.supplier+'__'+r.sku:r.url;\n const old=new Map(prep.previous.map(r=>[key(r),r]));\n const expected=new Map();\n for(const row of prep.payload.items){const k=key(row);if(!expected.has(k)||expected.get(k).updatedAt<row.updatedAt)expected.set(k,row)}\n report.snapshot=rows;report.changes=[];report.unseenPrevious=[];report.unchanged=0;\n const photos=[];\n for(const r of rows){\n  const k=key(r),winner=expected.get(k);\n  if(!winner||Object.keys(winner).some(f=>r[f]!==winner[f]))throw Error('Check the latest row or the batch mapping.');\n  expected.delete(k);\n  const before=old.get(k);old.delete(k);\n  const fields=(supplier?['currency','priceMinor','imageUrl','pdfUrl']:['revision']).filter(f=>!before||r[f]!==before[f]);\n  if(!fields.length){report.unchanged++;continue}\n  const change={key:k,state:before?'changed':'new',fields};\n  if(supplier){\n   change.currency=r.currency;change.priceMinor=r.priceMinor;\n   change.deltaMinor=before&&before.currency===r.currency?r.priceMinor-before.priceMinor:null;\n   if(before&&before.currency!==r.currency)report.review.push({key:k,reason:'currency changed'});\n   if(r.imageUrl&&fields.includes('imageUrl'))photos.push({sku:k,url:r.imageUrl});\n   if(r.pdfUrl&&fields.includes('pdfUrl'))ids.push({sku:k,url:r.pdfUrl})\n  }else ids.push(r.url);\n  report.changes.push(change)\n }\n report.unseenPrevious=[...old.keys()];\n if(supplier){report.imageJob={live:false,items:photos};payload={items:ids,fromPage:1,toPage:2}}\n else payload={urls:ids,device:'both',maxPages:ids.length};\n}\nreturn [{json:{decision:ids.length?'NEXT':'DONE',payload,report}}]\n"
+      },
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "id": "7fa2e482-3012-41b4-a25d-6413351bfc0a",
+      "name": "Follow-up needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e6630c77-e775-4c75-b0a8-67344f09cdbc",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "NEXT",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "id": "537ea229-4cc2-470f-ab72-f67db1e96bc7",
+      "name": "Skip second run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{...$input.first().json.report,secondRun:null}}];"
+      },
+      "position": [
+        2200,
+        250
+      ]
+    },
+    {
+      "id": "219033ca-4d48-4b40-87d5-50d384d976b6",
+      "name": "Second start",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/RyaWPjDEZMIYfBQVk/runs?waitForFinish=60&maxTotalChargeUsd=0.20",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}"
+      },
+      "position": [
+        2200,
+        0
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "69ac4d3e-0840-4836-bcf2-4e1d0d6fe54f",
+      "name": "Second status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nif(run.status==='SUCCEEDED'&&!/^[a-zA-Z0-9]+$/.test(run.defaultDatasetId||''))throw Error('No dataset ID.');\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "id": "d2a60091-5e4f-4aa4-a10b-d95448d2d5e6",
+      "name": "Second ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e752e94a-4616-406f-bf42-71d87d591ec2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "id": "f767def5-4858-4225-b49b-c3739e359539",
+      "name": "Second poll",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        2640,
+        240
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "3bb5c248-591d-4689-b71a-09e088b362ae",
+      "name": "Second results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset }}/items?format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        2860,
+        0
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "32f5e539-ff8d-4778-9e66-19e504af4a44",
+      "name": "Review batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const kind=\"images\";\nconst {report,payload}=$('Plan follow-up').first().json;\nconst results=$input.all().map(i=>i.json).filter(r=>Object.keys(r).length);\nreport.secondRun=$('Second status').first().json.consoleUrl;\nif(kind==='release'){\n const slots=new Set(payload.urls.flatMap(u=>[u+'|mobile',u+'|desktop']));\n report.tests=[];\n for(const r of results){\n  if(!slots.delete(r.url+'|'+r.device))throw Error('Page or device mismatch.');\n  const ok=Number.isFinite(r.performanceScore);\n  const item={url:r.url,device:r.device,score:ok?r.performanceScore:null,decision:r.decision||'review'};\n  report.tests.push(item);\n  if(!ok||r.performanceScore<90||r.decision!=='ok')report.review.push(item)\n }\n for(const slot of slots)report.review.push({slot,reason:'missing page or device'})\n}else{\n const seen=new Set();report.files=[];let input=0,output=0;\n for(const r of results){\n  const p=payload.items[r.row-1];\n  if(!p||p.sku!==r.sku||r.index!==1||seen.has(r.row))throw Error('Unexpected output row. Check the source batch.');\n  seen.add(r.row);\n  if(r.status!=='saved'||!r.path||!r.archive){report.review.push({sku:p.sku,row:r.row,reason:r.reason||'missing file'});continue}\n  const file={sku:p.sku,row:r.row,part:r.archive,path:r.path};\n  if(kind==='images'){\n   const original=report.originals[r.row-1];file.originalRow=original.row;\n   if(r.sha256!==original.sha256||!(r.inputBytes>0&&r.outputBytes>0)){\n    report.review.push({sku:p.sku,row:r.row,reason:'source bytes changed or unverifiable'});continue\n   }\n   file.inputBytes=r.inputBytes;file.outputBytes=r.outputBytes;\n   input+=r.inputBytes;output+=r.outputBytes;\n   if(r.outputBytes>=r.inputBytes)report.review.push({sku:p.sku,row:r.row,reason:'keep original'})\n  }else{\n   file.pages=(r.pages||[]).map(page=>({page:page.page,text:page.text||''}));\n   if(!file.pages.length||file.pages.length!==r.selectedPages)report.review.push({sku:p.sku,reason:'check PDF coverage'});\n   for(const page of file.pages)if(!page.text.trim())report.review.push({sku:p.sku,page:page.page,reason:'no extractable text'})\n  }\n  report.files.push(file)\n }\n payload.items.forEach((p,i)=>{if(!seen.has(i+1))report.review.push({sku:p.sku,row:i+1,reason:'missing output'})});\n if(kind==='images'){report.inputBytes=input;report.outputBytes=output;report.savedPercent=input?Number((100*(1-output/input)).toFixed(2)):null}\n}\nreturn [{json:report}]\n"
+      },
+      "position": [
+        3080,
+        0
+      ]
+    },
+    {
+      "id": "6b2be048-605d-40bb-b404-12ff9f8f7f8f",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Local preview first • manual start only\nEdit the sample, then execute. Preview validates input without Apify calls. Use synthetic values first.\n\n**Optional paid mode** · Connect Header Auth to all six HTTP nodes. Check prices and each run cap. Only then set approved = true in Validate batch AND live = true in the input.\n\n[Read the setup and privacy notes](https://github.com/whj0709/apify-actor-examples/tree/main/n8n/business)",
+        "width": 760,
+        "height": 255,
+        "color": 4
+      },
+      "position": [
+        0,
+        -325
+      ]
+    },
+    {
+      "id": "ccd8e883-48f3-41a7-960f-c4c960504e5b",
+      "name": "What to review",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Archive product images and verify WebP copies\nDownload all original and WebP archive parts from the two run links. The second Actor reads the original URLs again. The workflow flags content changes using SHA-256.\n\nActor caps per execution · $0.30 then $0.20. Any later execution starts a new budget. Check the run in Apify before restarting. No store writes.",
+        "width": 880,
+        "height": 255,
+        "color": 4
+      },
+      "position": [
+        1760,
+        -325
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Edit sample batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample batch": {
+      "main": [
+        [
+          {
+            "node": "Validate batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate batch": {
+      "main": [
+        [
+          {
+            "node": "Paid calls enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paid calls enabled?": {
+      "main": [
+        [
+          {
+            "node": "First start",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Free preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First start": {
+      "main": [
+        [
+          {
+            "node": "First status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First status": {
+      "main": [
+        [
+          {
+            "node": "First ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First ready?": {
+      "main": [
+        [
+          {
+            "node": "First results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "First poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First poll": {
+      "main": [
+        [
+          {
+            "node": "First status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First results": {
+      "main": [
+        [
+          {
+            "node": "Plan follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan follow-up": {
+      "main": [
+        [
+          {
+            "node": "Follow-up needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up needed?": {
+      "main": [
+        [
+          {
+            "node": "Second start",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip second run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second start": {
+      "main": [
+        [
+          {
+            "node": "Second status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second status": {
+      "main": [
+        [
+          {
+            "node": "Second ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second ready?": {
+      "main": [
+        [
+          {
+            "node": "Second results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Second poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second poll": {
+      "main": [
+        [
+          {
+            "node": "Second status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second results": {
+      "main": [
+        [
+          {
+            "node": "Review batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 800,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

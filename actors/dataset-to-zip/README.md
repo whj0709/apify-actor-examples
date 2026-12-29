@@ -54,3 +54,5 @@ Use up to 500 rows and 500 candidate links. Each direct file must fit within 3 M
 ---
 
 [Client setup and billing](../../README.md) · [More examples](../../guides/more-recipes.md) · [Lei Wang Labs](https://apify.com/leiwanglabs)
+
+[Use this Actor in a recurring catalog workflow](../../n8n/business/README.md) · [Local test results](../../n8n/business/RESULTS.md)

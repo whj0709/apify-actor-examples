@@ -53,3 +53,5 @@ Use direct HTTPS PDF links. Each file can be up to 10 MiB, with up to 50 selecte
 ---
 
 [Client setup and billing](../../README.md) · [More examples](../../guides/more-recipes.md) · [Lei Wang Labs](https://apify.com/leiwanglabs)
+
+[Use this Actor in a recurring catalog workflow](../../n8n/business/README.md) · [Local test results](../../n8n/business/RESULTS.md)

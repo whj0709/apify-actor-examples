@@ -55,3 +55,5 @@ Open **Output → First ZIP if available** and look for `0001-AF-1438/`. For lar
 ---
 
 [Client setup and billing](../../README.md) · [More examples](../../guides/more-recipes.md) · [Lei Wang Labs](https://apify.com/leiwanglabs)
+
+[Use this Actor in a recurring catalog workflow](../../n8n/business/README.md) · [Local test results](../../n8n/business/RESULTS.md)
