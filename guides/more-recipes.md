@@ -70,3 +70,33 @@ Check `pages[].page` and `pages[].text`. Use the PDF ID and page number as the c
   ]
 }
 ```
+
+## Try three output checks offline
+
+Save this block as `catalog_checks.py` and run `python3 catalog_checks.py`. It uses invented output rows, makes no requests and needs no credentials. Replace one list at a time with exported rows when you are ready.
+
+```python
+# Did the three-row price example keep the expected two winners?
+prices = [{"sku": "A-01", "price": 13}, {"sku": "B-02", "price": 24}]
+actual = sorted((r["sku"], r["price"]) for r in prices)
+print("Price check", "OK" if actual == [("A-01", 13), ("B-02", 24)] else "review rows")
+
+# Two manuals for one product can both have a page 1.
+docs = [
+    {"row": 1, "index": 1, "sku": "UNO-R3", "pages": [{"page": 1, "text": "Pinout"}]},
+    {"row": 1, "index": 2, "sku": "UNO-R3", "pages": [{"page": 1, "text": "Schematic"}]},
+]
+for doc in docs:
+    for page in doc.get("pages") or []:
+        key = (doc["sku"], doc["row"], doc["index"], page["page"])
+        print("Citation", key, page["text"][:40])
+
+# Which converted images grew?
+photos = [{"sku": "A", "savedPercent": 18}, {"sku": "B", "savedPercent": -4}]
+for photo in photos:
+    savings = photo.get("savedPercent")
+    if savings is None or savings < 0:
+        print("Review image", photo["sku"])
+```
+
+Expect a passing price check, two distinct citations and a review flag for B. Row and link positions identify a document within one run. Keep a run identifier alongside the citation if you combine batches. A missing savings value also needs review.

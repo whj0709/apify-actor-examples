@@ -4,6 +4,8 @@ Check website performance, turn a product feed into a ZIP or prepare files for a
 
 [Download examples and workflows](https://github.com/whj0709/apify-actor-examples/releases/latest) · [Browse the Apify Store](https://apify.com/leiwanglabs) · [Set up n8n](n8n/README.md)
 
+[Field test · How we verified 100 product files across three ZIPs](guides/zip-audit.md) · [Try three catalog checks offline](guides/more-recipes.md#try-three-output-checks-offline)
+
 ## Choose a task
 
 | I want to… | English guide | What I get | Apify Store |
