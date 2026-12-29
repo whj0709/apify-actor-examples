@@ -1,0 +1,297 @@
+{
+  "name": "Compare mobile and desktop Lighthouse scores with Apify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "ab418578-acd1-5aae-a5f5-27d2e79fd206",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "id": "58e8ff5d-b23c-5e04-a476-de71f1765ced",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"urls\": [\n    \"https://example.com/\"\n  ],\n  \"device\": \"both\",\n  \"maxPages\": 1\n}",
+        "options": {}
+      },
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "id": "6aac1e5b-70a1-549f-bc65-b0452afb1aa6",
+      "name": "Start one Actor run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/976rkQxOh0wfliMWk/runs?waitForFinish=60&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "position": [
+        450,
+        220
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "3ef3eef1-239b-563a-9a4c-3c93f40c3a67",
+      "name": "Check status and limit polls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        690,
+        220
+      ]
+    },
+    {
+      "id": "31b2b435-c2a6-5f76-91a8-4ba96ad72278",
+      "name": "Run succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9c7efefd-62ce-50e8-815b-0b86fd2e05af",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        930,
+        220
+      ]
+    },
+    {
+      "id": "dc9e2b6e-5d2e-5921-88fe-f653b7fb89b8",
+      "name": "Wait for existing run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        930,
+        530
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "b02d3a64-69b0-52a6-a5bd-056f1670309e",
+      "name": "Read checks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset }}/items?format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1180,
+        120
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "8fa7bd61-f233-5dbd-9b9f-d976ee6c5813",
+      "name": "Compare devices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows = $input.all().map(x => x.json);\nconst mobile = rows.find(r => r.device === 'mobile');\nconst desktop = rows.find(r => r.device === 'desktop');\nconst complete = rows.length === 2 && mobile?.url && mobile.url === desktop?.url &&\n  Number.isFinite(mobile.performanceScore) && Number.isFinite(desktop.performanceScore);\nreturn [{json: {\n  status: complete ? 'compared' : 'incomplete',\n  mobile: mobile?.performanceScore ?? null, desktop: desktop?.performanceScore ?? null,\n  mobileMinusDesktop: complete ? mobile.performanceScore - desktop.performanceScore : null,\n  details: rows.filter(r => r.url).map(r => ({url:r.url, device:r.device, priority:r.priority, nextAction:r.nextAction})),\n  run: $('Run succeeded?').first().json.consoleUrl\n}}];"
+      },
+      "position": [
+        1420,
+        120
+      ]
+    },
+    {
+      "id": "7762335f-6994-52c0-b4e7-a4d2e190f804",
+      "name": "Setup and billing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Compare mobile and desktop Lighthouse scores\nSet one public URL. Each successful device costs $0.003. Compare both scores in the final node.\n\n**Before running** select the same Header Auth credential on every HTTP node (Authorization with your Bearer token). Never paste it into a node. Each manual run can use Apify credit. Actor charge cap $0.01.\n\n[Actor and pricing](https://apify.com/leiwanglabs/bulk-pagespeed-monitor?utm_source=n8n&utm_medium=template&utm_campaign=pagespeed-devices)",
+        "width": 770,
+        "height": 285,
+        "color": 5
+      },
+      "position": [
+        -30,
+        -175
+      ]
+    },
+    {
+      "id": "eb1da2b7-ceee-5dfc-b9a9-7eb3fd32318f",
+      "name": "How to read the run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Check the run before retrying\nA pending request polls the same run up to three times. It never starts a second job. On timeout check Apify Console. The report covers completed checks only.",
+        "width": 480,
+        "height": 235,
+        "color": 7
+      },
+      "position": [
+        1210,
+        410
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Start one Actor run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start one Actor run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check status and limit polls": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Read checks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for existing run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for existing run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read checks": {
+      "main": [
+        [
+          {
+            "node": "Compare devices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 420
+  },
+  "pinData": {}
+}

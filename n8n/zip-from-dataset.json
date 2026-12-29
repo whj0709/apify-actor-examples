@@ -1,0 +1,365 @@
+{
+  "name": "Archive images from an Apify dataset by SKU with Apify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "c11acd6e-bf44-5807-a901-7d2dfade8ddb",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "id": "056fa709-94cb-52e4-b66d-6dd94d3a8e4e",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"datasetId\": \"YOUR_DATASET_ID\",\n  \"skuField\": \"product.id\",\n  \"urlField\": \"product.images\"\n}",
+        "options": {}
+      },
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "id": "e7430b29-5c54-5900-a8e3-113a5ff0c088",
+      "name": "Require dataset ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first();\nconst d = item.json;\nif (!d.datasetId || d.datasetId === 'YOUR_DATASET_ID' || !d.skuField || !d.urlField)\n  throw new Error('Set a dataset ID and both field names in Edit sample input.');\nreturn [item];"
+      },
+      "position": [
+        430,
+        220
+      ]
+    },
+    {
+      "id": "6fc5a7dd-10bd-5b3b-8801-dfb9c9ec6908",
+      "name": "Start one Actor run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/3ZEyFvG4VeibGnPZb/runs?waitForFinish=60&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "position": [
+        660,
+        220
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "c88f60b3-eda6-5098-ac37-1ba79fb27a48",
+      "name": "Check status and limit polls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        900,
+        220
+      ]
+    },
+    {
+      "id": "24b2168e-107a-5eb9-831d-3cf4eaa43b56",
+      "name": "Run succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bc9ac533-287c-59b5-9c40-24250d524db2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1140,
+        220
+      ]
+    },
+    {
+      "id": "f7df9614-34b3-52e9-b1d0-2c08c2763c08",
+      "name": "Wait for existing run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1140,
+        530
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "39e2ceaf-cf0f-5ec5-a693-12772ffef803",
+      "name": "Read ZIP summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/key-value-stores/{{ $json.store }}/records/SUMMARY",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1390,
+        120
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "fe8cf364-1966-5c0d-b73c-23f8df6ed04b",
+      "name": "Inspect counts and list parts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const summary = $input.first().json;\nconst run = $('Run succeeded?').first().json;\nif (!Array.isArray(summary.parts) || summary.parts.length === 0) {\n  throw new Error('No ZIP produced. Check failed.csv, direct URLs and the charge cap at ' + run.consoleUrl);\n}\nreturn summary.parts.map(p => {\n  if (!/^files-[0-9]+[.]zip$/.test(p.key)) throw new Error('Unexpected archive name. Check the run output.');\n  return {json:{key:p.key, store:run.store, count:p.count, bytes:p.bytes,\n    saved:summary.saved, failed:summary.failed, skipped:summary.skipped,\n    skippedForBudget:summary.skippedForBudget, billableFiles:summary.billableFiles, run:run.consoleUrl}};\n});"
+      },
+      "position": [
+        1630,
+        120
+      ]
+    },
+    {
+      "id": "00c020cc-b8f2-5eba-8de4-3819b058c054",
+      "name": "Download every ZIP part",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/key-value-stores/{{ $json.store }}/records/{{ $json.key }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "position": [
+        1870,
+        120
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "26248318-8d8e-5b83-82ae-0eec0fa72351",
+      "name": "Setup and billing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Archive images from an Apify dataset by SKU\nSet your dataset ID and two field paths. Use a small test dataset. The $0.01 cap allows at most three unique files. Review the summary before scaling.\n\n**Before running** select the same Header Auth credential on every HTTP node (Authorization with your Bearer token). Never paste it into a node. Each manual run can use Apify credit. Actor charge cap $0.01.\n\n[Actor and pricing](https://apify.com/leiwanglabs/dataset-to-zip-by-sku?utm_source=n8n&utm_medium=template&utm_campaign=zip-from-dataset)",
+        "width": 770,
+        "height": 285,
+        "color": 5
+      },
+      "position": [
+        -30,
+        -175
+      ]
+    },
+    {
+      "id": "01b2d0a6-c501-5ae0-890c-e25c8ecc9ed9",
+      "name": "How to read the run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Check the run before retrying\nA pending request polls the same run up to three times. It never starts a second job. On timeout check Apify Console. Inspect counts for failures and skipped files. Open each output item’s Binary tab to save its ZIP.",
+        "width": 480,
+        "height": 235,
+        "color": 7
+      },
+      "position": [
+        1420,
+        410
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Require dataset ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require dataset ID": {
+      "main": [
+        [
+          {
+            "node": "Start one Actor run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start one Actor run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check status and limit polls": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Read ZIP summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for existing run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for existing run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ZIP summary": {
+      "main": [
+        [
+          {
+            "node": "Inspect counts and list parts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inspect counts and list parts": {
+      "main": [
+        [
+          {
+            "node": "Download every ZIP part",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 420
+  },
+  "pinData": {}
+}

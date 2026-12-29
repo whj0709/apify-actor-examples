@@ -9,6 +9,10 @@ Check whether a release slowed down your site, or turn a product feed into ZIP f
 
 Fees assume the samples succeed at the listed prices. Live runs can consume Apify credit. Upstream scraping and storage access may cost extra. Check the current price on each Store page.
 
+## Use n8n
+
+[Import one of four manual workflows](n8n/README.md) to compare devices, check a release, download direct links or archive a completed Apify dataset. The ZIP workflows fetch every archive part. No credentials are bundled.
+
 ## Try it without writing code
 
 1. Open [PageSpeed Insights Monitor](https://apify.com/leiwanglabs/bulk-pagespeed-monitor?utm_source=github&utm_medium=readme&utm_campaign=pagespeed) or [Dataset to ZIP](https://apify.com/leiwanglabs/dataset-to-zip-by-sku?utm_source=github&utm_medium=readme&utm_campaign=dataset_zip).
