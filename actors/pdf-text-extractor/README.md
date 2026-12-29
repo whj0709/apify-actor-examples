@@ -2,6 +2,8 @@
 
 Build a searchable index of product manuals. Keep each document ID and page number with the extracted text so a reader can find the original passage.
 
+[Check the coverage of 32 pages](../../guides/pdf-page-coverage.md) · [Get the n8n workflow](../../n8n/pdf-pages.json) · [Import instructions](../../n8n/README.md)
+
 **[Open on Apify](https://apify.com/leiwanglabs/batch-pdf-text-by-page?utm_source=github&utm_medium=guide&utm_campaign=pdf_text)** · [Sample JSON](../../examples/pdf.json) · [All five guides](../../README.md)
 
 **$3 per 1,000 unique PDFs extracted**. Two unique PDFs with usable text cost **$0.006** together. The event is per successful document, independent of page count. Scanned pages require separate OCR.

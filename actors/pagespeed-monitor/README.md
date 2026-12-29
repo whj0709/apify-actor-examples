@@ -2,6 +2,8 @@
 
 Did a release slow down the mobile checkout? Measure a public page with Google PageSpeed Insights, compare repeat checks and use the repair queue to decide which page to investigate first. No Google API key is required.
 
+[Check two pages on both devices](../../guides/device-comparison.md) · [Get the n8n workflow](../../n8n/pagespeed-devices.json) · [Import instructions](../../n8n/README.md)
+
 **[Open on Apify](https://apify.com/leiwanglabs/bulk-pagespeed-monitor?utm_source=github&utm_medium=guide&utm_campaign=pagespeed)** · [Sample JSON](../../examples/pagespeed.json) · [All five guides](../../README.md)
 
 **$3 per 1,000 successful page-device checks**. One successful mobile check costs **$0.003**. Setting `device` to `both` creates two checks per page, or **$0.006** when both succeed.

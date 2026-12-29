@@ -2,6 +2,8 @@
 
 Prepare product photos for a storefront and check whether each conversion saved bytes. The ZIP keeps the product IDs, and the dataset records dimensions and file sizes.
 
+[Compare 90 WebP conversions](../../guides/webp-product-images.md) · [Get the n8n workflow](../../n8n/image-webp.json) · [Import instructions](../../n8n/README.md)
+
 **[Open on Apify](https://apify.com/leiwanglabs/bulk-image-optimizer-by-sku?utm_source=github&utm_medium=guide&utm_campaign=image_conversion)** · [Sample JSON](../../examples/resize.json) · [All five guides](../../README.md)
 
 **$2 per 1,000 unique source images converted**. One successfully converted source image costs **$0.002**. Identical files reused across products count once within a run.

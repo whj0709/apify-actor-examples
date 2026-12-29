@@ -1,0 +1,297 @@
+{
+  "name": "Extract PDF text with page numbers for a search index with Apify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "2906c16a-0412-5686-b27e-70b44cbab39b",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "id": "ce41d955-4c35-5456-8ee3-3220c386878e",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"items\": [\n    {\n      \"sku\": \"UNO-R3\",\n      \"url\": [\n        \"https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf\",\n        \"https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf\"\n      ]\n    }\n  ],\n  \"fromPage\": 1,\n  \"toPage\": 2\n}",
+        "options": {}
+      },
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "id": "bbf981ba-1b9d-5555-b815-51e4f50465ac",
+      "name": "Start one Actor run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/OrPDKhvWsM2vbl8eW/runs?waitForFinish=60&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "position": [
+        450,
+        220
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "4d520fc7-c51c-554f-9531-11d22b3169d6",
+      "name": "Check status and limit polls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        690,
+        220
+      ]
+    },
+    {
+      "id": "07e46447-dfea-5480-a4f0-3dabc42fd5c7",
+      "name": "Run succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9c7efefd-62ce-50e8-815b-0b86fd2e05af",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        930,
+        220
+      ]
+    },
+    {
+      "id": "6047947c-8a65-5a56-854e-f7815f401825",
+      "name": "Wait for existing run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        930,
+        530
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "c3e8c34e-28b4-564e-b4ec-94e632967fd9",
+      "name": "Read dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset }}/items?format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1180,
+        120
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "74d90e53-139b-59d6-a109-9d00b1af35a5",
+      "name": "Keep page references",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run=$('Run succeeded?').first().json;\nconst items=$input.all().map(i=>i.json).filter(x=>Object.keys(x).length);\nif(!items.length)throw Error('Empty dataset. Check the run and spending limit at '+run.consoleUrl);\nconst link=run.consoleUrl;\nreturn items.flatMap(r=>{\n const base={sku:r.sku??null,row:r.row??null,file:r.index??null,run:link};\n const pages=Array.isArray(r.pages)?r.pages:[];\n const result=pages.map(p=>({json:{...base,page:p.page??null,text:p.text??'',status:p.page&&p.text?.trim()?'ready':'review'}}));\n if(!pages.length || pages.length<r.selectedPages || r.status!=='saved')\n result.push({json:{...base,page:null,text:'',status:'review',reason:r.reason||'Inspect document coverage in the run'}});\n return result;\n});"
+      },
+      "position": [
+        1420,
+        120
+      ]
+    },
+    {
+      "id": "52c5941c-ed11-503f-a2c2-0349dad390c9",
+      "name": "Setup and billing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Extract PDF text with page numbers for a search index\nUse public text PDFs. This example requests the first two pages. A review row signals missing text or a skipped document. Keep the run, row, file and page together.\n\nSelect the same Header Auth credential on all three HTTP nodes. Set Authorization to Bearer followed by a space and your own Apify token in the credential manager. Live runs can use credit. The Actor charge cap is $0.01.\n\n[View pricing](https://apify.com/leiwanglabs/batch-pdf-text-by-page?utm_source=n8n&utm_medium=template&utm_campaign=pdf-pages)",
+        "width": 770,
+        "height": 285,
+        "color": 5
+      },
+      "position": [
+        -30,
+        -175
+      ]
+    },
+    {
+      "id": "8282f82d-abc2-5fda-a3fb-3f4f7833013f",
+      "name": "How to read the run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Review the results\nUse the run link to check the full output and any skipped rows. Polling checks one run up to three times. On timeout, check the run before retrying. Starting again can incur another charge.",
+        "width": 480,
+        "height": 235,
+        "color": 7
+      },
+      "position": [
+        1210,
+        410
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Start one Actor run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start one Actor run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check status and limit polls": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Read dataset",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for existing run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for existing run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read dataset": {
+      "main": [
+        [
+          {
+            "node": "Keep page references",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 420
+  },
+  "pinData": {}
+}

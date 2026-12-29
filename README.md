@@ -2,7 +2,7 @@
 
 Check website performance, turn a product feed into a ZIP or prepare files for a catalog. Each guide includes a small JSON input, what to look for in the output and how the Actor counts a billable result.
 
-[Download examples and workflows](https://github.com/whj0709/apify-actor-examples/releases/latest) · [Browse the Apify Store](https://apify.com/leiwanglabs) · [Set up n8n](n8n/README.md)
+[Download the examples and workflows](https://github.com/whj0709/apify-actor-examples/archive/refs/heads/main.zip) · [Browse the Apify Store](https://apify.com/leiwanglabs) · [Set up n8n](n8n/README.md)
 
 [Field test · How we verified 100 product files across three ZIPs](guides/zip-audit.md) · [Try three catalog checks offline](guides/more-recipes.md#try-three-output-checks-offline)
 
@@ -16,6 +16,13 @@ Check website performance, turn a product feed into a ZIP or prepare files for a
 | [Make smaller storefront images](actors/image-converter/README.md) | Convert photos to WebP | Compare input and output bytes for each SKU before replacing a photo. |
 
 [Walk through both options](guides/shopify-images.md) · [See how we checked 100 files](guides/zip-audit.md)
+
+## What we measured
+
+- [90 photos converted to WebP](guides/webp-product-images.md) · Compare byte savings with and without resizing.
+- [10 technical PDFs](guides/pdf-page-coverage.md) · Find the one page that returned no text.
+- [Two prices for the same SKU](guides/latest-price-by-sku.md) · Trace the winning record in the audit file.
+- [Mobile and desktop Lighthouse checks](guides/device-comparison.md) · Compare load times when both scores are 100.
 
 ## Choose a task
 
@@ -49,7 +56,7 @@ Prefer Node.js 20+? Run `node examples/try_example.mjs pagespeed` or `node examp
 - **Product feeds** · [Keep one row per SKU](actors/dataset-merge-dedup/README.md), then [archive the files](guides/dataset-to-zip.md). Include the direct file URLs in your own feed. The three-row price sample contains prices only.
 - **Document and image catalogs** · [Extract page text](actors/pdf-text-extractor/README.md) for search or [convert product photos](actors/image-converter/README.md) for display. Keep the original SKU to join the results back to your catalog.
 
-[Four manual n8n workflows](n8n/README.md) cover device comparison, release checks, direct file links and a completed dataset. Importing a workflow leaves it inactive. Review credentials and charges before execution.
+[Seven manual n8n workflows](n8n/README.md) cover release checks, device comparison, two ZIP sources, WebP conversion, PDF indexing and price updates. Importing a workflow leaves it inactive. Review credentials and charges before execution.
 
 ## Run on Apify
 

@@ -2,6 +2,8 @@
 
 Combine product feeds, keep the latest price per SKU and explain which record won. You can also send only new or changed rows to a downstream spreadsheet.
 
+[Trace a duplicate SKU](../../guides/latest-price-by-sku.md) · [Get the n8n workflow](../../n8n/latest-price.json) · [Import instructions](../../n8n/README.md)
+
 **[Open on Apify](https://apify.com/leiwanglabs/dataset-merge-diff-by-key?utm_source=github&utm_medium=guide&utm_campaign=deduplicate)** · [Sample JSON](../../examples/deduplicate.json) · [All five guides](../../README.md)
 
 **$0.25 per 1,000 output rows**. The three input rows in this example produce two output rows for **$0.0005** in total. Discarded duplicates and unchanged records have no event charge.

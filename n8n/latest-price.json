@@ -1,0 +1,297 @@
+{
+  "name": "Keep the latest price per SKU across product feeds with Apify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "acd5c13b-9fb7-5492-9528-b7894273a4e9",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "id": "cbaf8e6c-f771-5446-9b00-d9b2dc912536",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"keyFields\": [\n    \"sku\"\n  ],\n  \"keep\": \"latest\",\n  \"dateField\": \"updatedAt\",\n  \"items\": [\n    {\n      \"sku\": \"A-01\",\n      \"price\": 11,\n      \"updatedAt\": \"2026-10-01\"\n    },\n    {\n      \"sku\": \"B-02\",\n      \"price\": 24,\n      \"updatedAt\": \"2026-10-01\"\n    },\n    {\n      \"sku\": \"A-01\",\n      \"price\": 13,\n      \"updatedAt\": \"2026-10-02\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "id": "6faa4342-1b4b-5a72-80e9-233affeb5fbd",
+      "name": "Start one Actor run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/3QwZF7Gw9gwS4nQcQ/runs?waitForFinish=60&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "position": [
+        450,
+        220
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "f3c5e33a-7b36-50bf-92e0-f383a91453d4",
+      "name": "Check status and limit polls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        690,
+        220
+      ]
+    },
+    {
+      "id": "4ca54982-183d-5587-b813-62206687a6d6",
+      "name": "Run succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9c7efefd-62ce-50e8-815b-0b86fd2e05af",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        930,
+        220
+      ]
+    },
+    {
+      "id": "5fa40253-5615-5861-93a9-9400f18c36d0",
+      "name": "Wait for existing run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        930,
+        530
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "a3fd4878-3034-50d8-95b9-b3fd71091e72",
+      "name": "Read dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset }}/items?format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1180,
+        120
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "874d5c3b-a54c-541b-8c16-e0414ecaa568",
+      "name": "Review latest prices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run=$('Run succeeded?').first().json;\nconst items=$input.all().map(i=>i.json).filter(x=>Object.keys(x).length);\nif(!items.length)throw Error('Empty dataset. Check the run and spending limit at '+run.consoleUrl);\nconst link=run.consoleUrl;\nconst seen=new Set();\nreturn items.map(r=>{\n if(r.sku==null||!String(r.sku).trim()||seen.has(String(r.sku))||r.price==null||!r.updatedAt)\n  throw Error('Expected a unique SKU, price and updatedAt on every row. Check the audit at '+link);\n seen.add(String(r.sku));\n return {json:{sku:r.sku,price:r.price,updatedAt:r.updatedAt,run:link}};\n});"
+      },
+      "position": [
+        1420,
+        120
+      ]
+    },
+    {
+      "id": "deec7006-8dc8-5356-8954-748defc29363",
+      "name": "Setup and billing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Keep the latest price per SKU across product feeds\nKeep keyFields set to sku and dateField set to updatedAt. Change the three sample rows to your product feeds. A-01 should resolve to 13 and B-02 to 24.\n\nSelect the same Header Auth credential on all three HTTP nodes. Set Authorization to Bearer followed by a space and your own Apify token in the credential manager. Live runs can use credit. The Actor charge cap is $0.01.\n\n[View pricing](https://apify.com/leiwanglabs/dataset-merge-diff-by-key?utm_source=n8n&utm_medium=template&utm_campaign=latest-price)",
+        "width": 770,
+        "height": 285,
+        "color": 5
+      },
+      "position": [
+        -30,
+        -175
+      ]
+    },
+    {
+      "id": "9480fe67-8412-5753-af01-3caae22b45b0",
+      "name": "How to read the run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Review the results\nUse the run link to check the full output and any skipped rows. Polling checks one run up to three times. On timeout, check the run before retrying. Starting again can incur another charge.",
+        "width": 480,
+        "height": 235,
+        "color": 7
+      },
+      "position": [
+        1210,
+        410
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Start one Actor run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start one Actor run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check status and limit polls": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Read dataset",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for existing run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for existing run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read dataset": {
+      "main": [
+        [
+          {
+            "node": "Review latest prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 420
+  },
+  "pinData": {}
+}

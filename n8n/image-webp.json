@@ -1,0 +1,297 @@
+{
+  "name": "Resize product images to WebP and check file savings with Apify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00759733-cf41-59a1-86aa-c2ef3fc010fc",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "id": "e60c9045-a14f-5e55-9f4a-05dcfeaf85c9",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"items\": [\n    {\n      \"sku\": \"AF-1438\",\n      \"url\": \"https://cdn-shop.adafruit.com/310x233/1438-00.jpg\"\n    }\n  ],\n  \"format\": \"webp\",\n  \"maxEdge\": 800,\n  \"quality\": 80\n}",
+        "options": {}
+      },
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "id": "126ec2e0-55b8-5d1a-8023-39be6541a080",
+      "name": "Start one Actor run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/RyaWPjDEZMIYfBQVk/runs?waitForFinish=60&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "position": [
+        450,
+        220
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "374d2384-e77a-508e-848c-d535b042a4f9",
+      "name": "Check status and limit polls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run = $input.first().json.data;\nif (!run || !/^[a-zA-Z0-9]+$/.test(run.id || '')) throw new Error('No run ID. Check Apify Console before retrying.');\nconst consoleUrl = 'https://console.apify.com/actors/runs/' + run.id;\nif (run.status !== 'SUCCEEDED') {\n  if (!['RUNNING','READY'].includes(run.status) || $runIndex >= 3)\n    throw new Error('Run status ' + run.status + '. Check ' + consoleUrl + ' before starting another run.');\n}\nreturn [{json: {id: run.id, status: run.status, consoleUrl, dataset: run.defaultDatasetId, store: run.defaultKeyValueStoreId}}];"
+      },
+      "position": [
+        690,
+        220
+      ]
+    },
+    {
+      "id": "62cf5a68-cc7c-5bf4-8bc6-bfff64ba8985",
+      "name": "Run succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9c7efefd-62ce-50e8-815b-0b86fd2e05af",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        930,
+        220
+      ]
+    },
+    {
+      "id": "6db092e0-571f-5615-a04e-7aeb233e6b14",
+      "name": "Wait for existing run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.id }}?waitForFinish=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        930,
+        530
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false
+    },
+    {
+      "id": "98d32dcb-54e3-5ca6-a88f-e9801129bad7",
+      "name": "Read dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset }}/items?format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 85000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "position": [
+        1180,
+        120
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ba80cc26-02e6-5c5e-a3e5-8dfef05f7a7d",
+      "name": "Compare file sizes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const run=$('Run succeeded?').first().json;\nconst items=$input.all().map(i=>i.json).filter(x=>Object.keys(x).length);\nif(!items.length)throw Error('Empty dataset. Check the run and spending limit at '+run.consoleUrl);\nconst link=run.consoleUrl;\nreturn items.map(r=>{\n const ok=r.status==='saved'&&Number.isFinite(r.inputBytes)&&r.inputBytes>0&&Number.isFinite(r.outputBytes);\n return {json:{sku:r.sku??null,status:r.status??'unknown',reason:r.reason??'',width:r.width??null,height:r.height??null,format:r.format??null,originalBytes:r.inputBytes??null,convertedBytes:r.outputBytes??null,savingsPercent:ok?Number(((1-r.outputBytes/r.inputBytes)*100).toFixed(2)):null,decision:ok?(r.outputBytes<r.inputBytes?'preview':'keep original'):'review',archive:r.archive??null,path:r.path??null,run:link}};\n});"
+      },
+      "position": [
+        1420,
+        120
+      ]
+    },
+    {
+      "id": "7ed104db-6252-50b2-b50f-f9b36cd3bf88",
+      "name": "Setup and billing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Resize product images to WebP and check file savings\nChoose one public product photo. The sample sets quality 80 and a maximum edge of 800 px. Compare file sizes and inspect the photo before replacing an original.\n\nSelect the same Header Auth credential on all three HTTP nodes. Set Authorization to Bearer followed by a space and your own Apify token in the credential manager. Live runs can use credit. The Actor charge cap is $0.01.\n\n[View pricing](https://apify.com/leiwanglabs/bulk-image-optimizer-by-sku?utm_source=n8n&utm_medium=template&utm_campaign=image-webp)",
+        "width": 770,
+        "height": 285,
+        "color": 5
+      },
+      "position": [
+        -30,
+        -175
+      ]
+    },
+    {
+      "id": "65deabdb-096c-52c5-a21f-5ea8ca8720e2",
+      "name": "How to read the run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Review the results\nUse the run link to check the full output and any skipped rows. Polling checks one run up to three times. On timeout, check the run before retrying. Starting again can incur another charge.",
+        "width": 480,
+        "height": 235,
+        "color": 7
+      },
+      "position": [
+        1210,
+        410
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Start one Actor run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start one Actor run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check status and limit polls": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Read dataset",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for existing run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for existing run": {
+      "main": [
+        [
+          {
+            "node": "Check status and limit polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read dataset": {
+      "main": [
+        [
+          {
+            "node": "Compare file sizes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 420
+  },
+  "pinData": {}
+}
