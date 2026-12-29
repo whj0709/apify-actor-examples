@@ -8,6 +8,8 @@ A store migration calls for an archive of the original photos. A faster storefro
 2. Look for **two product and image pairs**, **one duplicate** and **one flagged record**. The same photo belongs to both a product handle and a variant SKU. The repeated handle and URL count once. The last row lacks an identifier.
 3. Switch between the two output modes and inspect the JSON preview. The preview leaves your product data in your browser. No images are downloaded or converted during this step.
 
+[Get the four sample rows and expected report](../shopify/README.md). Use **Save row report (CSV)** to compare results without running an Actor.
+
 ## Prepare your export
 
 Use a UTF-8 CSV up to 2 MiB. Keep a handle or SKU and an image column. The checker accepts these common pairs.
@@ -29,6 +31,6 @@ Use public HTTPS links to files you have permission to process. Exclude private 
 
 ## Start small
 
-Click **Save this JSON** for the selected batch. For your first live test, use one permitted product photo. Paste the JSON into the corresponding Actor input on Apify, check the current price and set a spending limit. Running an Actor sends the submitted data to Apify and can incur charges. The checker never starts a run for you.
+Choose **Save one photo JSON** for just the first image in the selected batch. Use **Save this JSON** only when you want the entire batch. For your first live test, use one permitted product photo. Paste the JSON into the corresponding Actor input on Apify, check the current price and set a spending limit. Running an Actor sends the submitted data to Apify and can incur charges. The checker never starts a run for you.
 
 [Back to all examples](../README.md)

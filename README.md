@@ -8,12 +8,14 @@ Check website performance, turn a product feed into a ZIP or prepare files for a
 
 ## Start with a Shopify product CSV
 
-[Open the free CSV checker](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?utm_source=github&utm_medium=readme&utm_campaign=catalog_images) and select **Load demo**. The sample has a duplicate and a missing product ID. You can preview both outputs in your browser without a token or an Apify run.
+[Download the Shopify sample kit](https://github.com/whj0709/apify-actor-examples/releases/download/v1.3.0/shopify-image-check.zip) · [Check your CSV for free](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?utm_source=shoprepo) · [See the expected report](shopify/README.md)
 
-| What do you need? | Choose in the checker | What to verify after a run |
+| Job | Try four sample rows, no login | Before you change the catalog |
 | --- | --- | --- |
-| [Back up the originals](actors/dataset-to-zip/README.md) | Back up originals as ZIP | Match every path in the manifest across all ZIP parts. |
-| [Make smaller storefront images](actors/image-converter/README.md) | Convert photos to WebP | Compare input and output bytes for each SKU before replacing a photo. |
+| [Download product images by SKU](https://lei-wang-labs.edgedaster19.chatgpt.site/shopify/download-product-images/?utm_source=shoprepo) | [Try the ZIP preview](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?mode=zip&demo=1&utm_source=shoprepo#results) | Match every original to a path in the archive. |
+| [Convert Shopify images to WebP](https://lei-wang-labs.edgedaster19.chatgpt.site/shopify/convert-product-images-to-webp/?utm_source=shoprepo) | [Try the WebP preview](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?mode=webp&demo=1&utm_source=shoprepo#results) | Compare bytes, zoom and text on one photo first. |
+
+The checker runs in your browser. Save a free row report or prepare a one-photo JSON input. Running either Actor on Apify can incur charges.
 
 [Walk through both options](guides/shopify-images.md) · [See how we checked 100 files](guides/zip-audit.md)
 
