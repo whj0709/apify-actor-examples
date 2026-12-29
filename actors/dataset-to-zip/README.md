@@ -6,6 +6,8 @@ Turn direct file links from a product scrape into folders your catalog team can 
 
 **$3 per 1,000 unique files saved**. Two different PDFs saved in one run cost **$0.006**. Identical content shared across SKUs can appear in several folders for one event. A new run starts a fresh count.
 
+**Starting with a Shopify export?** [Check your CSV for free](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?utm_source=github&utm_medium=readme&utm_campaign=catalog_images) and select **Back up originals as ZIP**. Preview the JSON before running anything. [See both output options](../../guides/shopify-images.md).
+
 ## Try the sample
 
 ```json

@@ -6,6 +6,17 @@ Check website performance, turn a product feed into a ZIP or prepare files for a
 
 [Field test · How we verified 100 product files across three ZIPs](guides/zip-audit.md) · [Try three catalog checks offline](guides/more-recipes.md#try-three-output-checks-offline)
 
+## Start with a Shopify product CSV
+
+[Open the free CSV checker](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?utm_source=github&utm_medium=readme&utm_campaign=catalog_images) and select **Load demo**. The sample has a duplicate and a missing product ID. You can preview both outputs in your browser without a token or an Apify run.
+
+| What do you need? | Choose in the checker | What to verify after a run |
+| --- | --- | --- |
+| [Back up the originals](actors/dataset-to-zip/README.md) | Back up originals as ZIP | Match every path in the manifest across all ZIP parts. |
+| [Make smaller storefront images](actors/image-converter/README.md) | Convert photos to WebP | Compare input and output bytes for each SKU before replacing a photo. |
+
+[Walk through both options](guides/shopify-images.md) · [See how we checked 100 files](guides/zip-audit.md)
+
 ## Choose a task
 
 | I want to… | English guide | What I get | Apify Store |

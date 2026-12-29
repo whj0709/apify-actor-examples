@@ -6,6 +6,8 @@ Prepare product photos for a storefront and check whether each conversion saved 
 
 **$2 per 1,000 unique source images converted**. One successfully converted source image costs **$0.002**. Identical files reused across products count once within a run.
 
+**Starting with a Shopify export?** [Check your CSV for free](https://lei-wang-labs.edgedaster19.chatgpt.site/csv-checker/?utm_source=github&utm_medium=readme&utm_campaign=catalog_images) and select **Convert photos to WebP**. Preview the JSON before running anything. [See both output options](../../guides/shopify-images.md).
+
 ## Try the sample
 
 ```json
